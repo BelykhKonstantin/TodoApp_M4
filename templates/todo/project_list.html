@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Проекты — TodoApp{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Проекты</h1>
+<p class="text-secondary">Здесь появится список проектов из лабораторной.</p>
+
+{% if projects %}
+  <ul class="list-group">
+    {% for project in projects %}
+      <li class="list-group-item d-flex justify-content-between">
+        <span>{{ project.title }}</span>
+        <span class="badge text-bg-secondary">{{ project.get_status_display }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="alert alert-info">
+    Проектов пока нет. Запустите <code>python manage.py seed_demo</code>.
+  </div>
+{% endif %}
+{% endblock %}

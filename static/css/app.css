@@ -1,0 +1,12 @@
+/* Небольшие правки поверх Bootstrap 5 для учебного проекта. */
+.form-text {
+  font-size: 0.8125rem;
+}
+
+.list-group-item .badge {
+  font-weight: 500;
+}
+
+.card {
+  border-radius: 0.75rem;
+}

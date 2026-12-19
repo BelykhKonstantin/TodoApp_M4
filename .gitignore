@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+db.sqlite3
+media/
+site/
+.zensical/
+.preview/
+.DS_Store
+Thumbs.db
+*.pptx
+*.pdf
+.vscode/
+repos/
+.cache/

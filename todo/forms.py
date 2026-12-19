@@ -36,7 +36,7 @@ class ProjectForm(BootstrapFormMixin, ModelForm):
         fields = ("title", "slug", "description", "status", "deadline")
         widgets = {
             "title": TextInput(
-                attrs={"placeholder": "Например 'Личный кабинет'", autofocus: True}
+                attrs={"placeholder": "Например 'Личный кабинет'", "autofocus": True}
                 ),
             "deadline": DateInput(attrs={"type": "date"}),
             "description": Textarea(attrs={"rows": 4})
@@ -44,3 +44,8 @@ class ProjectForm(BootstrapFormMixin, ModelForm):
         labels = {"title": "Название"}
         help_texts = {"slug": "Часть адреса страницы"}
         error_messages = {"title": {"required": "Без названия никак"}}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # поле slug необязательно: если пусто - соберем из название в save()
+        self.fields["slug"].required = False

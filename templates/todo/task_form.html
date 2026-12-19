@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if is_new %}Новая задача{% else %}Задача: {{ task.title }}{% endif %} — TodoApp
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <h1 class="h3 mb-1">{% if is_new %}Новая задача{% else %}Редактирование задачи{% endif %}</h1>
+    <p class="text-secondary">Проект: <a href="{{ project.get_absolute_url }}">{{ project.title }}</a></p>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+          {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+      {% endif %}
+
+      {% if is_new %}
+        {{ form.project }}
+      {% else %}
+        <input type="hidden" name="project" value="{{ project.pk }}">
+      {% endif %}
+
+      {% include "todo/_field.html" with field=form.title %}
+      {% include "todo/_field.html" with field=form.description %}
+
+      <div class="row">
+        <div class="col-md-6">{% include "todo/_field.html" with field=form.status %}</div>
+        <div class="col-md-6">{% include "todo/_field.html" with field=form.priority %}</div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-4">{% include "todo/_field.html" with field=form.assignee %}</div>
+        <div class="col-md-4">{% include "todo/_field.html" with field=form.estimated_hours %}</div>
+        <div class="col-md-4">{% include "todo/_field.html" with field=form.due_date %}</div>
+      </div>
+
+      {% include "todo/_field.html" with field=form.tags %}
+
+     
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit">
+          {% if is_new %}Добавить{% else %}Сохранить{% endif %}
+        </button>
+        <a class="btn btn-outline-secondary" href="{{ project.get_absolute_url }}">Отмена</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import ProjectForm
+from .forms import ProjectForm, TaskForm
 from .models import Project
 
 
@@ -12,10 +12,7 @@ def project_list(request):
 
 
 def project_create(request):
-    from pprint import pprint
-
     form = ProjectForm(request.POST or None)
-    print(request.POST)
     if request.method == "POST" and form.is_valid():
         project = form.save(commit=False)
         project.owner = request.user
@@ -37,3 +34,19 @@ def project_detail(request, slug: str):
     )
     context= {"project": project, "tasks": tasks}
     return render(request, "todo/project_detail.html", context)
+
+def task_create(request, slug: str):
+    project = get_object_or_404(Project, slug=slug)
+    form = TaskForm(request.POST or None, initial={"project": project})
+
+    if request.method == "POST" and form.is_valid():
+        task = form.save(commit=False)
+        task.project = project
+        task.parent = None
+        task.save()
+        form.save_m2m()
+        messages.success(request, f"Задача {task.title} добавлена.")
+        return redirect(project) # Post -> Redirect -> Get
+
+    context = {"form": form, "project": project, "is_new": True}
+    return render(request, "todo/task_form.html", context)

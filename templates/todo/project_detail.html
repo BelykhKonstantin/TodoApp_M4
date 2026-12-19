@@ -21,8 +21,8 @@
     </p>
   </div>
   <div class="d-flex gap-2">
-    {% comment %} <a class="btn btn-primary" href="{% url 'todo:task_create' project.slug %}">Задача</a>
-    <a class="btn btn-outline-secondary" href="{% url 'todo:project_update' project.slug %}">Изменить</a>
+    <a class="btn btn-primary" href="{% url 'todo:task_create' project.slug %}">Задача</a>
+    {% comment %} <a class="btn btn-outline-secondary" href="{% url 'todo:project_update' project.slug %}">Изменить</a>
     <a class="btn btn-outline-danger" href="{% url 'todo:project_delete' project.slug %}">Удалить</a> {% endcomment %}
   </div>
 </div>
@@ -69,7 +69,7 @@
               </ul>
             {% endif %}
           </div>
-          <div class="d-flex gap-1">
+          {% comment %} <div class="d-flex gap-1">
             <form method="post" action="{% url 'todo:task_toggle' task.pk %}">
               {% csrf_token %}
               <button class="btn btn-sm btn-outline-success" type="submit">
@@ -78,7 +78,7 @@
             </form>
             <a class="btn btn-sm btn-outline-secondary" href="{% url 'todo:task_update' task.pk %}">Изменить</a>
             <a class="btn btn-sm btn-outline-danger" href="{% url 'todo:task_delete' task.pk %}">×</a>
-          </div>
+          </div> {% endcomment %}
         </div>
       </div>
     {% endfor %}

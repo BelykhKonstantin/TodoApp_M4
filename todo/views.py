@@ -25,3 +25,15 @@ def project_create(request):
         return redirect("todo:project_list") # Post -> Redirect -> Get
     
     return render(request, "todo/project_form.html", {"form": form, "is_new": True})
+
+
+def project_detail(request, slug: str):
+    project = get_object_or_404(Project.objects.select_related("owner"), slug=slug)
+    # используем prefetch чтобы избежать проблемы N+1
+    tasks = (
+        project.tasks.filter(parent__isnull=True)
+        .select_related("assignee")
+        .prefetch_related("subtasks", "tags")
+    )
+    context= {"project": project, "tasks": tasks}
+    return render(request, "todo/project_detail.html", context)

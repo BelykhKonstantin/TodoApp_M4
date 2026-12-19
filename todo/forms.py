@@ -3,7 +3,8 @@ from django.utils.text import slugify
 from django.utils import timezone
 from django.forms import (
     ModelForm, 
-    CheckboxInput, 
+    CheckboxInput,
+    NumberInput, 
     SelectMultiple, 
     Select, 
     DateInput,
@@ -89,3 +90,53 @@ class ProjectForm(BootstrapFormMixin, ModelForm):
             candidate = f"{base}-{suffix}"
             suffix += 1
         return candidate
+
+    def clean(self):
+        cleaned = super().clean()
+        status = cleaned.get("status")
+        if status in {Project.Status.ACTIVE, Project.Status.DONE} and not cleaned.get("deadline"):
+            raise ValidationError("Для проекта в работе нужен дедлайн.")
+        return cleaned
+
+
+class TaskForm(BootstrapFormMixin, ModelForm): 
+    class Meta:
+        model = Task
+        fields = (
+            "project", 
+            "title", 
+            "description", 
+            "status", 
+            "priority", 
+            "assignee", 
+            "tags", 
+            "estimated_hours", 
+            "due_date"
+            )
+        widgets = {
+            "title": TextInput(attrs={"placeholder": "Что нужно сделать?"}),
+            "description": Textarea(attrs={"rows": 4}),
+            "due_date": DateInput(attrs={"type": "date"}),
+            "estimated_hours": NumberInput(attrs={"step": "0.5", "min": "0.5"}),
+        }
+    def clean_title(self):
+        title = self.cleaned_data.get("title")
+        if not title:
+            return title
+        title = title.strip()
+        project = self.cleaned_data.get("project")
+        if project:
+            duplicates = Task.objects.filter(
+                project=project,
+                title__iexact=title,
+                parent__isnull=True,
+            ).exclude(pk=self.instance.pk)
+            if duplicates.exists():
+                raise ValidationError("В этом проекте уже есть задача с таким названием.")
+        return title
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("status") == Task.Status.DONE and not cleaned.get("assignee"):
+            self.add_error("assignee", "Закрытую задачу нужно на кого-то записать.")
+        return cleaned

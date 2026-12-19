@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.title }} — TodoApp{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'todo:project_list' %}">Проекты</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ project.title }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">{{ project.title }}</h1>
+    <p class="text-secondary mb-0">
+      {{ project.get_status_display }}
+      {% if project.deadline %}· дедлайн {{ project.deadline|date:"d.m.Y" }}{% endif %}
+      {% if project.owner %}· владелец {{ project.owner }}{% endif %}
+      {% if project.is_overdue %}<span class="badge text-bg-danger">просрочен</span>{% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    {% comment %} <a class="btn btn-primary" href="{% url 'todo:task_create' project.slug %}">Задача</a>
+    <a class="btn btn-outline-secondary" href="{% url 'todo:project_update' project.slug %}">Изменить</a>
+    <a class="btn btn-outline-danger" href="{% url 'todo:project_delete' project.slug %}">Удалить</a> {% endcomment %}
+  </div>
+</div>
+
+{% if project.description %}
+  <div class="card mb-4">
+    <div class="card-body">{{ project.description|linebreaks }}</div>
+  </div>
+{% endif %}
+
+{% if tasks %}
+  <div class="list-group">
+    {% for task in tasks.all %}
+      <div class="list-group-item">
+        <div class="d-flex justify-content-between align-items-start gap-3">
+          <div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge
+                {% if task.status == 'done' %}text-bg-success
+                {% elif task.status == 'in_progress' %}text-bg-primary
+                {% elif task.status == 'review' %}text-bg-warning
+                {% else %}text-bg-light border{% endif %}">
+                {{ task.get_status_display }}
+              </span>
+              <span class="fw-semibold {% if task.status == 'done' %}text-decoration-line-through text-secondary{% endif %}">
+                {{ task.title }}
+              </span>
+            </div>
+            <div class="small text-secondary mt-1">
+              {{ task.get_priority_display }}
+              {% if task.assignee %}· {{ task.assignee }}{% endif %}
+              {% if task.due_date %}· до {{ task.due_date|date:"d.m.Y" }}{% endif %}
+              · {{ task.estimated_hours }} ч
+              {% if task.is_overdue %}<span class="badge text-bg-danger">просрочена</span>{% endif %}
+            </div>
+            {% for tag in task.tags.all %}
+              <span class="badge rounded-pill text-bg-light border mt-1">#{{ tag.name }}</span>
+            {% endfor %}
+            {% if task.subtasks.all %}
+              <ul class="small text-secondary mt-2 mb-0">
+                {% for subtask in task.subtasks.all %}
+                  <li>{% if subtask.status == 'done' %}✓{% else %}○{% endif %} {{ subtask.title }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+          <div class="d-flex gap-1">
+            <form method="post" action="{% url 'todo:task_toggle' task.pk %}">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-success" type="submit">
+                {% if task.status == 'done' %}Открыть{% else %}Закрыть{% endif %}
+              </button>
+            </form>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'todo:task_update' task.pk %}">Изменить</a>
+            <a class="btn btn-sm btn-outline-danger" href="{% url 'todo:task_delete' task.pk %}">×</a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="alert alert-info">
+    В проекте ещё нет задач.
+    {% comment %} <a href="{% url 'todo:task_create' project.slug %}" class="alert-link">Добавить первую</a>. {% endcomment %}
+  </div>
+{% endif %}
+{% endblock %}

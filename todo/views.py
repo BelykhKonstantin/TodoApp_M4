@@ -12,7 +12,10 @@ def project_list(request):
 
 
 def project_create(request):
+    from pprint import pprint
+
     form = ProjectForm(request.POST or None)
+    print(request.POST)
     if request.method == "POST" and form.is_valid():
         project = form.save(commit=False)
         project.owner = request.user

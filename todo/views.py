@@ -80,27 +80,44 @@ def project_create(request): # классическая Django-вью с пат�
         # POST с ошибками — форма связанная, с данными пользователя и ошибками в form.errors — тот же шаблон покажет и введённое, и сообщения об ошибках.
         # Флаг is_new=True шаблон использует, чтобы отличить создание от редактирования — обычно для текста кнопки («Создать» vs «Сохранить») и заголовка страницы. В вью редактирования, соответственно, "is_new": False.
 
-def project_update(request, slug: str):
-    project = get_object_or_404(Project, slug=slug)
+def project_update(request, slug: str): #URL-роутер вытащит slug из адреса
+    project = get_object_or_404(Project, slug=slug) # Идиоматичный способ поиска: находит объект или сразу поднимает Http404 — Django превратит его в стандартную страницу «404 Not Found». Эквивалентно try/except с Project.DoesNotExist
     form = ProjectForm(request.POST or None, instance=project)
+        # Тот же трюк из прошлого разбора, но с ключевым добавлением — instance=project:
+        # GET: unbound-форма с instance рендерится уже заполненной текущими значениями проекта — пользователь видит, что редактирует;
+        # POST: bound-форма, и при валидации Django свяжет изменения именно с этим объектом, а не создаст новый.
     if request.method == "POST" and form.is_valid():
         form.save()
+        # Владелец у проекта уже есть (присвоен при создании), менять его не требуется, поэтому обычный save() записывает изменения и M2M за один вызов — save_m2m() отдельно не нужен, ModelForm сам его вызовет.
         messages.success(request, "Изменения сохранены.")
         return redirect(project)
-
+        # Тот вариант redirect(), о котором мы говорили в прошлый раз: объект модели → Django вызывает project.get_absolute_url() → 302 на страницу проекта. Для этого на модели должен быть определён метод
     return render(request, "todo/project_form.html", {"form": form, "project": project, "is_new": False})
+    # Те же два случая: GET (заполненная форма) и POST с ошибками. 
+    # is_new=False — шаблон покажет «Сохранить» вместо «Создать» и, возможно, другой заголовок. Можно переиспользовать один project_form.html на обе вью — в этом вся прелесть флага.
 
-
-def project_delete(request, slug: str):
+def project_delete(request, slug: str): # здесь паттерн уже другой: сначала через GET показывается страница подтверждения, потом POST удаляет.
     project = get_object_or_404(Project, slug=slug)
     if request.method == "POST":
-        title = project.title
-        project.delete()
-        messages.warning(request, f"Проект «{title}» удалён вместе со всеми задачами.")
-        return redirect("todo:project_list")
+        title = project.title # заголовок сохраняют в переменную до удаления. после project.delete() объект умер — обращение к project.title ниже вернёт ошибку
+        project.delete() # один SQL DELETE. Но — если у проекта есть связанные задачи с ForeignKey(on_delete=models.CASCADE), база или Django каскадно удалит и их. 
+        # Джанговский delete() необратим. Если проект ценный, распространённый паттерн — не удалять, а помечать is_archived = True: «удаление» превращается в скрытие, и данные восстанавливаются.
+        messages.warning(request, f"Проект «{title}» удалён вместе со всеми задачами.") # Уровень warning — удачный выбор: удаление — не успех (success) и не ошибка, а именно предупреждение о необратимом действии. Цвет алерта в Bootstrap (alert-warning — жёлтый) это подчёркивает.
+        return redirect("todo:project_list") 
 
     return render(request, "todo/confirm_delete.html", {"project": project})
-
+    # Ветка GET:
+    # Страница подтверждения — обязательный элемент удаления через веб. 
+    # Почему нельзя удалять по простому переходу по ссылке: GET-запросы считаются «безопасными» — их могут делать поисковики, префетчеры браузера, предпросмотры в мессенджерах. 
+    # Ссылка «удалить», срабатывающая на GET, однажды выкосит данные от одного сканирования. 
+    # Отсюда железное правило: разрушительные действия — только POST (или DELETE в API). Ваш код это правило соблюдает.
+    #   <form method="post" class="d-flex gap-2">
+        #   {% csrf_token %}
+        #   <button class="btn btn-danger" type="submit">Да, удалить</button>
+        #   <a class="btn btn-outline-secondary" href="{{ project.get_absolute_url }}">Оставить</a>
+    #   </form>
+    # Браузер открыл GET projects/sto-dwa-tri/delete — адресная строка его запомнила. Страница подтверждения рендерится именно на этом адресе.
+    # Отсутствие action — не лень, а осознанный приём: «отправь туда же, откуда пришёл».
 def project_detail(request, slug: str):
     project = get_object_or_404(Project.objects.select_related("owner"), slug=slug)
     # используем prefetch чтобы избежать проблемы N+1

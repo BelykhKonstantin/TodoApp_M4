@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-
+{% comment %} Заменяем title страницы из шаблона {% endcomment %}
 {% block title %}
     {% if is_new %}
         Новый проект
@@ -7,50 +7,64 @@
         Редактирование: {{ project.title }}
     {% endif %}
 {% endblock %}
-
+{% comment %} Подставляем основную часть страницы {% endcomment %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-lg-8">
-    <h1 class="h3 mb-4">
-      {% if is_new %}
-        Новый проект
-      {% else %}
-        Редактирование проекта
-    {% endif %}
-    </h1>
-    
-    <form method="post" novalidate>
-      {% csrf_token %} {# без этого будет ошибка 403 #}
-
-      {% if form.non_field_errors %}
-        <div class="alert alert-danger">
-          {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      {% comment %} Заголовок формы. Если проект новый - выводим надись Новый проект иначе Редактирование {% endcomment %}
+      <h1 class="h3 mb-4">
+        {% if is_new %}
+          Новый проект
+        {% else %}
+          Редактирование проекта
+        {% endif %}
+      </h1>
+      {% comment %} Тело формы {% endcomment %}
+      <form method="post" novalidate>
+        {% csrf_token %} {# без этого будет ошибка 403 #}
+        {% comment %} Обработка ошибки - разобрать {% endcomment %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+        {% comment %} 
+          class ProjectForm(BootstrapFormMixin, ModelForm):
+          Вывод основных полей формы по шаблону поля _field.html и forms.ProjectForm.widgets 
+            Например, 
+            widgets = { 
+              "title": TextInput(
+                attrs={"placeholder": "Например 'Личный кабинет'", "autofocus": True}
+              ),
+            ...
+            }
+          вывод F12 <input type="text" name="title" placeholder="Например 'Личный кабинет'" autofocus="" maxlength="120" class="form-control" required="" id="id_title">
+          посмотреть потом откуда/зачем class="form-control" id="id_title"
+        {% endcomment %}
+        {% include "todo/_field.html" with field=form.title %}
+        {% include "todo/_field.html" with field=form.slug %}
+        {% include "todo/_field.html" with field=form.description %}
+        {% comment %} Эти два в строчку {% endcomment %}
+        <div class="row">
+          <div class="col-md-6">{% include "todo/_field.html" with field=form.status %}</div>
+          <div class="col-md-6">{% include "todo/_field.html" with field=form.deadline %}</div>
         </div>
-      {% endif %}
-
-      {% include "todo/_field.html" with field=form.title %}
-      {% include "todo/_field.html" with field=form.slug %}
-      {% include "todo/_field.html" with field=form.description %}
-
-      <div class="row">
-        <div class="col-md-6">{% include "todo/_field.html" with field=form.status %}</div>
-        <div class="col-md-6">{% include "todo/_field.html" with field=form.deadline %}</div>
-      </div>
-
-      <div class="d-flex gap-2 mt-4">
-        <button class="btn btn-primary" type="submit">
-            {% if is_new %}
-                Создать
-            {% else %}
-                Сохранить
-            {% endif %}
-        </button>
-        <a class="btn btn-outline-secondary"
-           href="{% if project %}{{ project.get_absolute_url }}{% else %}{% url 'todo:project_list' %}{% endif %}">
-          Отмена
-        </a>
-      </div>
-    </form>
+        {% comment %} Создать-сохранить {% endcomment %}
+        <div class="d-flex gap-2 mt-4">
+          <button class="btn btn-primary" type="submit">
+              {% if is_new %}
+                  Создать
+              {% else %}
+                  Сохранить
+              {% endif %}
+          </button>
+          {% comment %} Отмена с возвращением к текущему проекту или списку проектов {% endcomment %}
+          <a class="btn btn-outline-secondary"
+            href="{% if project %}{{ project.get_absolute_url }}{% else %}{% url 'todo:project_list' %}{% endif %}">
+            Отмена
+          </a>
+        </div>
+      </form>
+    </div>
   </div>
-</div>
 {% endblock %}

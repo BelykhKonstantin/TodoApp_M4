@@ -41,7 +41,41 @@
 
       {% include "todo/_field.html" with field=form.tags %}
 
-     
+      <fieldset class="card mb-4">
+        <legend class="card-header h6 mb-0">Подзадачи</legend>
+        <div class="card-body">
+          {{ formset.management_form }}
+          {% if formset.non_form_errors %}
+            <div class="alert alert-danger">
+              {% for error in formset.non_form_errors %}<div>{{ error }}</div>{% endfor %}
+            </div>
+          {% endif %}
+
+          {% for subform in formset %}
+            <div class="border rounded p-3 mb-3 bg-body-tertiary">
+              {% for hidden in subform.hidden_fields %}{{ hidden }}{% endfor %}
+              <div class="row">
+                <div class="col-md-6">{% include "todo/_field.html" with field=subform.title %}</div>
+                <div class="col-md-3">{% include "todo/_field.html" with field=subform.status %}</div>
+                <div class="col-md-3">{% include "todo/_field.html" with field=subform.estimated_hours %}</div>
+              </div>
+              <div class="row align-items-end">
+                <div class="col-md-3">{% include "todo/_field.html" with field=subform.priority %}</div>
+                <div class="col-md-4">{% include "todo/_field.html" with field=subform.assignee %}</div>
+                <div class="col-md-3">{% include "todo/_field.html" with field=subform.due_date %}</div>
+                {% if formset.can_delete %}
+                  <div class="col-md-2 mb-3">
+                    <div class="form-check">
+                      {{ subform.DELETE }}
+                      <label class="form-check-label small" for="{{ subform.DELETE.id_for_label }}">удалить</label>
+                    </div>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </fieldset>
 
       <div class="d-flex gap-2">
         <button class="btn btn-primary" type="submit">

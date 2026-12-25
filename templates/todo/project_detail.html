@@ -12,8 +12,10 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
   <div>
+    {% comment %} Название проекта "личный кабинет" {% endcomment %}
     <h1 class="h3 mb-1">{{ project.title }}</h1>
     <p class="text-secondary mb-0">
+        {% comment %} Формируем строку "Запланирован · дедлайн 31.12.2026 · владелец admin" {% endcomment %}
       {{ project.get_status_display }}
       {% if project.deadline %}· дедлайн {{ project.deadline|date:"d.m.Y" }}{% endif %}
       {% if project.owner %}· владелец {{ project.owner }}{% endif %}
@@ -21,25 +23,28 @@
     </p>
   </div>
   <div class="d-flex gap-2">
-    <a class="btn btn-primary" href="{% url 'todo:task_create' project.slug %}">Задача</a>
-    {% comment %} <a class="btn btn-outline-secondary" href="{% url 'todo:project_update' project.slug %}">Изменить</a>
-    <a class="btn btn-outline-danger" href="{% url 'todo:project_delete' project.slug %}">Удалить</a> {% endcomment %}
+    {% comment %} Кнопки создания задачи(есть), редактирования проекта, удадения проекта (сделать) {% endcomment %}
+    <a class="btn btn-primary" href="{% url 'todo:task_create' project.slug %}">Новая задача</a>
+    <a class="btn btn-outline-secondary" href="{% url 'todo:project_update' project.slug %}">Изменить</a>
+    <a class="btn btn-outline-danger" href="{% url 'todo:project_delete' project.slug %}">Удалить</a> 
   </div>
 </div>
-
+{% comment %}   Если есть описание проекта - выводим {% endcomment %}
 {% if project.description %}
   <div class="card mb-4">
     <div class="card-body">{{ project.description|linebreaks }}</div>
   </div>
 {% endif %}
-
+{% comment %} Если есть задачи - выводим, если нет - замещающий текст {% endcomment %}
 {% if tasks %}
   <div class="list-group">
+    {% comment %} Для каждой задачи {% endcomment %}
     {% for task in tasks.all %}
       <div class="list-group-item">
         <div class="d-flex justify-content-between align-items-start gap-3">
           <div>
             <div class="d-flex align-items-center gap-2">
+              {% comment %} Вывести бейджик статуса задачи "К выполнению" {% endcomment %}
               <span class="badge
                 {% if task.status == 'done' %}text-bg-success
                 {% elif task.status == 'in_progress' %}text-bg-primary
@@ -47,10 +52,12 @@
                 {% else %}text-bg-light border{% endif %}">
                 {{ task.get_status_display }}
               </span>
+              {% comment %} За ним - Название {% endcomment %}
               <span class="fw-semibold {% if task.status == 'done' %}text-decoration-line-through text-secondary{% endif %}">
                 {{ task.title }}
               </span>
             </div>
+            {% comment %} Вывести строку "Обычный · admin · до 30.12.2026 · 10,0 ч" {% endcomment %}
             <div class="small text-secondary mt-1">
               {{ task.get_priority_display }}
               {% if task.assignee %}· {{ task.assignee }}{% endif %}
@@ -58,9 +65,11 @@
               · {{ task.estimated_hours }} ч
               {% if task.is_overdue %}<span class="badge text-bg-danger">просрочена</span>{% endif %}
             </div>
+            {% comment %} Вывести список тегов из модели class Tag(пока не заполняется) {% endcomment %}
             {% for tag in task.tags.all %}
               <span class="badge rounded-pill text-bg-light border mt-1">#{{ tag.name }}</span>
             {% endfor %}
+            {% comment %} Вывести список дочерних задач(пока не используется) {% endcomment %}            
             {% if task.subtasks.all %}
               <ul class="small text-secondary mt-2 mb-0">
                 {% for subtask in task.subtasks.all %}
@@ -69,7 +78,7 @@
               </ul>
             {% endif %}
           </div>
-          {% comment %} <div class="d-flex gap-1">
+          <div class="d-flex gap-1">
             <form method="post" action="{% url 'todo:task_toggle' task.pk %}">
               {% csrf_token %}
               <button class="btn btn-sm btn-outline-success" type="submit">
@@ -78,7 +87,7 @@
             </form>
             <a class="btn btn-sm btn-outline-secondary" href="{% url 'todo:task_update' task.pk %}">Изменить</a>
             <a class="btn btn-sm btn-outline-danger" href="{% url 'todo:task_delete' task.pk %}">×</a>
-          </div> {% endcomment %}
+          </div> 
         </div>
       </div>
     {% endfor %}
